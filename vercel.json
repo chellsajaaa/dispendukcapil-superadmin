@@ -5,8 +5,12 @@
       "destination": "https://dispendukcapil-superadmin-production.up.railway.app/api/$1"
     },
     {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/(.*)",
-      "destination": "/$1"
+      "destination": "/index.html"
     }
   ]
 }
