@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Superadmin Dispendukcapil — db_dispendukcapil1</title>
+  <style>
+    :root {
+      --bg: #f4f5fb;
+      --sidebar: #3b28cc;
+      --accent: #84cc16;
+      --card: #ffffff;
+      --text: #18181b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+    aside { width: 250px; background: var(--sidebar); color: #fff; padding: 24px 18px; display: flex; flex-direction: column; gap: 12px; }
+    aside h2 { margin: 0 0 6px; font-size: 18px; }
+    .badge { display: inline-block; background: var(--accent); color: #111827; font-weight: 700; font-size: 11px; padding: 3px 8px; border-radius: 999px; }
+    nav button { width: 100%; text-align: left; background: transparent; color: #e2e8f0; border: 0; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+    nav button.active, nav button:hover { background: rgba(255,255,255,0.16); color: #fff; }
+    main { flex: 1; padding: 28px; max-width: 1200px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .stat-num { font-size: 28px; font-weight: 700; margin-top: 6px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    input, select, button { padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; }
+    .btn-primary { background: var(--sidebar); color: #fff; border: 0; cursor: pointer; font-weight: 600; }
+    .btn-danger { background: #dc2626; color: #fff; border: 0; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; font-size: 13px; }
+    th { background: #f8fafc; font-weight: 700; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .status-db { font-size: 12px; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.12); margin-top: auto; }
+  </style>
+</head>
+<body>
+  <aside>
+    <div>
+      <span class="badge">SUPERADMIN</span>
+      <h2>Dispendukcapil</h2>
+      <div style="font-size:12px;opacity:.85;">db_dispendukcapil1</div>
+    </div>
+    <nav>
+      <button id="tab-penduduk" class="active" onclick="switchTab('penduduk')">Data Penduduk</button>
+      <button id="tab-permohonan" onclick="switchTab('permohonan')">Permohonan Layanan</button>
+    </nav>
+    <div id="db-status" class="status-db">Memeriksa koneksi MySQL...</div>
+  </aside>
+
+  <main>
+    <div class="stats">
+      <div class="card"><div>Penduduk</div><div id="s-penduduk" class="stat-num">-</div></div>
+      <div class="card"><div>Kartu Keluarga</div><div id="s-kk" class="stat-num">-</div></div>
+      <div class="card"><div>Permohonan</div><div id="s-permohonan" class="stat-num">-</div></div>
+      <div class="card"><div>Dokumen Terbit</div><div id="s-dokumen" class="stat-num">-</div></div>
+    </div>
+
+    <section id="view-penduduk" class="card">
+      <h3>CRUD Data Penduduk</h3>
+      <div class="toolbar">
+        <input id="search-nik" placeholder="Cari NIK / Nama / No KK..." oninput="loadPenduduk()" style="flex:1;min-width:220px;" />
+        <button class="btn-primary" onclick="loadPenduduk()">Refresh</button>
+      </div>
+      <form id="form-penduduk" class="form-grid" onsubmit="savePenduduk(event)">
+        <input name="nik" placeholder="NIK (16 digit)" required maxlength="16" />
+        <input name="no_kk" placeholder="No KK (16 digit)" required maxlength="16" />
+        <input name="nama" placeholder="Nama Lengkap" required />
+        <input name="tempat_lahir" placeholder="Tempat Lahir" required />
+        <input name="tgl_lahir" type="date" required />
+        <select name="jenis_kelamin">
+          <option value="L">L</option>
+          <option value="P">P</option>
+        </select>
+        <input name="status_hubungan_keluarga" placeholder="Hubungan (mis. Anak)" required />
+        <input name="status_perkawinan" placeholder="Kawin / Belum Kawin" required />
+        <input name="status_kependudukan" placeholder="Tetap / Sementara" required />
+        <button type="submit" class="btn-primary">Simpan / Update</button>
+      </form>
+      <table>
+        <thead>
+          <tr>
+            <th>NIK</th><th>No KK</th><th>Nama</th><th>TTL</th><th>JK</th><th>Status</th><th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-penduduk"></tbody>
+      </table>
+    </section>
+
+    <section id="view-permohonan" class="card" style="display:none;">
+      <h3>Permohonan Layanan</h3>
+      <form id="form-permohonan" class="form-grid" onsubmit="savePermohonan(event)">
+        <input name="id_permohonan" type="number" placeholder="ID Permohonan (mis. 1020)" required />
+        <input name="nik" placeholder="NIK Pemohon" required maxlength="16" />
+        <select name="id_layanan" id="select-layanan" required></select>
+        <select name="status">
+          <option value="Menunggu Cek">Menunggu Cek</option>
+          <option value="Berkas Kurang">Berkas Kurang</option>
+          <option value="Terverifikasi">Terverifikasi</option>
+          <option value="Dicetak">Dicetak</option>
+          <option value="Selesai">Selesai</option>
+        </select>
+        <button type="submit" class="btn-primary">Tambah Permohonan</button>
+      </form>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Pemohon</th><th>Layanan</th><th>Tanggal</th><th>Status</th><th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-permohonan"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    async function checkHealth() {
+      const el = document.getElementById('db-status');
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        el.textContent = data.connected
+          ? `MySQL Terhubung (${data.tableCount} tabel)`
+          : `Gagal konek: ${data.error}`;
+      } catch {
+        el.textContent = 'Backend Express tidak aktif';
+      }
+    }
+
+    async function loadSummary() {
+      const res = await fetch('/api/summary');
+      if (!res.ok) return;
+      const s = await res.json();
+      document.getElementById('s-penduduk').textContent = s.penduduk;
+      document.getElementById('s-kk').textContent = s.kartu_keluarga;
+      document.getElementById('s-permohonan').textContent = s.permohonan;
+      document.getElementById('s-dokumen').textContent = s.dokumen_terbit;
+    }
+
+    function switchTab(tab) {
+      document.getElementById('view-penduduk').style.display = tab === 'penduduk' ? 'block' : 'none';
+      document.getElementById('view-permohonan').style.display = tab === 'permohonan' ? 'block' : 'none';
+      document.getElementById('tab-penduduk').classList.toggle('active', tab === 'penduduk');
+      document.getElementById('tab-permohonan').classList.toggle('active', tab === 'permohonan');
+      if (tab === 'permohonan') { loadLayanan(); loadPermohonan(); }
+    }
+
+   let pendudukCache = [];
+
+async function loadPenduduk() {
+  const q = encodeURIComponent(document.getElementById('search-nik').value.trim());
+  const res = await fetch(`/api/penduduk?q=${q}`);
+  const rows = await res.json();
+  pendudukCache = rows;
+
+  const tbody = document.getElementById('tbody-penduduk');
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td>${r.nik}</td>
+      <td>${r.no_kk}</td>
+      <td>${r.nama}</td>
+      <td>${r.tempat_lahir}, ${String(r.tgl_lahir).slice(0, 10)}</td>
+      <td>${r.jenis_kelamin}</td>
+      <td>${r.status_kependudukan}</td>
+      <td>
+        <button type="button" onclick="editPendudukByNik('${r.nik}')">Edit</button>
+        <button type="button" class="btn-danger" onclick="deletePenduduk('${r.nik}')">Hapus</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function editPendudukByNik(nik) {
+  const r = pendudukCache.find(item => String(item.nik) === String(nik));
+  if (!r) return;
+  fillPenduduk(r);
+  document.getElementById('form-penduduk').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+
+    function fillPenduduk(r) {
+      const f = document.getElementById('form-penduduk');
+      f.nik.value = r.nik;
+      f.no_kk.value = r.no_kk;
+      f.nama.value = r.nama;
+      f.tempat_lahir.value = r.tempat_lahir;
+      f.tgl_lahir.value = String(r.tgl_lahir).slice(0, 10);
+      f.jenis_kelamin.value = r.jenis_kelamin;
+      f.status_hubungan_keluarga.value = r.status_hubungan_keluarga;
+      f.status_perkawinan.value = r.status_perkawinan;
+      f.status_kependudukan.value = r.status_kependudukan;
+    }
+
+    async function savePenduduk(e) {
+      e.preventDefault();
+      const f = e.target;
+      const body = Object.fromEntries(new FormData(f).entries());
+      let res = await fetch(`/api/penduduk/${encodeURIComponent(body.nik)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (res.status === 404) {
+        res = await fetch('/api/penduduk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      }
+      const out = await res.json();
+      alert(out.message || out.error);
+      f.reset();
+      loadPenduduk();
+      loadSummary();
+    }
+
+    async function deletePenduduk(nik) {
+      if (!confirm(`Hapus NIK ${nik}?`)) return;
+      const res = await fetch(`/api/penduduk/${encodeURIComponent(nik)}`, { method: 'DELETE' });
+      const out = await res.json();
+      alert(out.message || out.error);
+      loadPenduduk();
+      loadSummary();
+    }
+
+    async function loadLayanan() {
+      const res = await fetch('/api/layanan');
+      const rows = await res.json();
+      document.getElementById('select-layanan').innerHTML = rows
+        .map(l => `<option value="${l.id_layanan}">${l.nama_layanan}</option>`).join('');
+    }
+
+    async function loadPermohonan() {
+      const res = await fetch('/api/permohonan');
+      const rows = await res.json();
+      document.getElementById('tbody-permohonan').innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.id_permohonan}</td>
+          <td>${r.nama_pemohon} (${r.nik})</td>
+          <td>${r.nama_layanan}</td>
+          <td>${String(r.tgl_permohonan).slice(0, 16).replace('T', ' ')}</td>
+          <td>
+            <select onchange="updateStatusPermohonan(${r.id_permohonan}, this.value)">
+              ${['Menunggu Cek','Berkas Kurang','Terverifikasi','Dicetak','Selesai']
+                .map(st => `<option value="${st}" ${st===r.status?'selected':''}>${st}</option>`).join('')}
+            </select>
+          </td>
+          <td><button class="btn-danger" onclick="deletePermohonan(${r.id_permohonan})">Hapus</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function savePermohonan(e) {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target).entries());
+      const res = await fetch('/api/permohonan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const out = await res.json();
+      alert(out.message || out.error);
+      e.target.reset();
+      loadPermohonan();
+      loadSummary();
+    }
+
+    async function updateStatusPermohonan(id, status) {
+      await fetch(`/api/permohonan/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+    }
+
+    async function deletePermohonan(id) {
+      if (!confirm(`Hapus permohonan #${id}?`)) return;
+      await fetch(`/api/permohonan/${id}`, { method: 'DELETE' });
+      loadPermohonan();
+      loadSummary();
+    }
+
+    checkHealth();
+    loadSummary();
+    loadPenduduk();
+  </script>
+</body>
+</html>
